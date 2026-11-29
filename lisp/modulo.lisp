@@ -1,11 +1,14 @@
 
+;; Execução a partir da raiz do projeto:
+;; sbcl --script lisp/modulo.lisp
+
 (load "~/quicklisp/setup.lisp")
 
 (let ((*standard-output* *error-output*))
   (ql:quickload :yason))
 
-;; Cria uma resposta padronizada para informar erros ao Python.
-;; O hash-table permite organizar os campos da resposta em JSON.
+;; Cria respostas de erro em uma tabela hash porque o Yason
+;; consegue converter essa estrutura diretamente para JSON.
 (defun criar-resposta-erro (codigo mensagem)
   (let ((resposta (make-hash-table :test 'equal)))
     (setf (gethash "status" resposta) "erro")
@@ -13,15 +16,21 @@
     (setf (gethash "mensagem" resposta) mensagem)
     resposta))
 
-;; Verifica se todos os elementos da lista são números inteiros.
-;; O remove-if-not funciona como filtro, mantendo apenas os IDs válidos.
+;; Verifica se a lista contém somente inteiros antes das operações.
+;; O filtro permite rejeitar IDs inválidos antes de realizar comparações numéricas.
 (defun lista-de-inteiros-p (lista)
   (and (listp lista)
-       (= (length lista)
-          (length (remove-if-not #'integerp lista)))))
+       (equal lista (remove-if-not #'integerp lista))))
+
+;; Conta os elementos sem utilizar laços ou alterar a lista recebida.
+;; A recursão termina quando não existem mais elementos para percorrer.
+(defun contar-elementos-recursivo (lista)
+  (if (null lista)
+      0
+      (+ 1 (contar-elementos-recursivo (cdr lista)))))
 
 ;; Percorre a primeira lista e guarda os elementos que também estão na segunda.
-;; A recursão com car e cdr substitui a necessidade de utilizar laços de repetição.
+;; A recursão com car e cdr permite percorrer as listas sem modificar seus conteúdos.
 (defun intersecao-recursiva (lista-a lista-b)
   (if (null lista-a)
       nil
@@ -31,7 +40,7 @@
           (intersecao-recursiva (cdr lista-a) lista-b))))
 
 ;; Insere um número na posição correta de uma lista ordenada.
-;; Se o número já existir, ele não será inserido novamente.
+;; O uso de cons cria uma nova lista, evitando modificar o acumulador recebido.
 (defun inserir-ordenado (numero lista)
   (cond
     ((null lista)
@@ -48,7 +57,7 @@
            (inserir-ordenado numero (cdr lista))))))
 
 ;; Encontra os amigos em comum e organiza os IDs em ordem crescente.
-;; O reduce utiliza inserir-ordenado para construir uma nova lista sem repetidos.
+;; O reduce acumula os resultados usando inserir-ordenado, sem precisar de sort destrutivo.
 (defun amigos-em-comum (lista-a lista-b)
   (reduce
     (lambda (acumulador amigo)
@@ -57,12 +66,12 @@
     :initial-value nil))
 
 ;; Processa um candidato e calcula suas conexões em comum com o usuário.
-;; O resultado é armazenado em um hash-table para facilitar a conversão para JSON.
+;; A contagem recursiva mantém a mesma lógica funcional utilizada na interseção.
 (defun processar-candidato (amigos-usuario candidato)
   (let* ((id (gethash "id" candidato))
          (amigos (gethash "amigos" candidato))
          (em-comum (amigos-em-comum amigos-usuario amigos))
-         (quantidade (length em-comum))
+         (quantidade (contar-elementos-recursivo em-comum))
          (resultado (make-hash-table :test 'equal)))
 
     (setf (gethash "id" resultado) id)
@@ -73,7 +82,7 @@
     resultado))
 
 ;; Calcula os dados de todos os candidatos e organiza o ranking.
-;; O mapcar cria uma lista de resultados sem modificar a lista original de candidatos.
+;; O mapcar cria uma lista nova, permitindo usar stable-sort sem alterar a entrada original.
 (defun ranquear-sugestoes (amigos-usuario candidatos)
   (let ((ranking
           (mapcar
@@ -81,7 +90,8 @@
               (processar-candidato amigos-usuario candidato))
             candidatos)))
 
-    ;; O stable-sort ordena pela quantidade e usa o ID para desempatar.
+    ;; Primeiro ficam os candidatos com mais amigos em comum.
+    ;; Em caso de empate, o menor ID vem primeiro.
     (stable-sort
       ranking
       (lambda (a b)
@@ -93,7 +103,7 @@
                (gethash "quantidade" b)))))))
 
 ;; Identifica a operação solicitada e verifica os dados recebidos.
-;; O segundo valor de gethash permite diferenciar um campo ausente de um campo existente.
+;; O segundo valor de gethash diferencia um campo ausente de uma lista vazia válida.
 (defun executar-operacao (dados)
   (let ((operacao (gethash "operacao" dados)))
 
@@ -120,7 +130,7 @@
                      (if em-comum em-comum #()))
 
                (setf (gethash "quantidade" resultado)
-                     (length em-comum))
+                     (contar-elementos-recursivo em-comum))
 
                (setf (gethash "status" resposta) "ok")
                (setf (gethash "resultado" resposta) resultado)
@@ -170,7 +180,7 @@
          "A operacao informada nao e reconhecida.")))))
 
 ;; Interpreta o JSON recebido e encaminha os dados para a operação correspondente.
-;; O handler-case evita que uma entrada malformada interrompa a execução do módulo.
+;; O handler-case transforma erros de interpretação em respostas JSON, evitando crashes.
 (defun processar-entrada (entrada)
   (handler-case
       (let ((dados (yason:parse entrada)))
@@ -186,7 +196,7 @@
         "Nao foi possivel interpretar o JSON informado."))))
 
 ;; Lê uma linha de entrada e escreve somente uma resposta JSON.
-;; Isso mantém a comunicação com o módulo Python no formato definido pelo contrato.
+;; A separação da saída evita que mensagens de depuração interfiram na comunicação com Python.
 (let ((entrada (read-line nil nil)))
   (let ((resposta
           (if entrada
