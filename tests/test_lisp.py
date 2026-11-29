@@ -135,5 +135,29 @@ class TestModuloLispReal(unittest.TestCase):
         self.assertEqual(resposta["codigo"], "ENTRADA_INCOMPLETA")
 
 
+    def test_listas_sem_amigos_em_comum(self):
+        entrada = json.dumps({"operacao": "amigos_em_comum", "amigos_a": [1, 2], "amigos_b": [3, 4]})
+        resposta = self.executar_lisp(entrada)
+        self.assertEqual(resposta["resultado"]["em_comum"], [])
+        self.assertEqual(resposta["resultado"]["quantidade"], 0)
+
+    def test_exemplo_oficial_intersecao(self):
+        entrada = json.dumps({"operacao": "amigos_em_comum", "amigos_a": [2, 3, 4], "amigos_b": [3, 4, 9]})
+        resposta = self.executar_lisp(entrada)
+        self.assertEqual(resposta["resultado"]["em_comum"], [3, 4])
+        self.assertEqual(resposta["resultado"]["quantidade"], 2)
+
+    def test_operacao_ausente(self):
+        resposta = self.executar_lisp("{}")
+        self.assertEqual(resposta["status"], "erro")
+        self.assertEqual(resposta["codigo"], "OPERACAO_DESCONHECIDA")
+
+    def test_tipo_errado_na_lista(self):
+        entrada = json.dumps({"operacao": "amigos_em_comum", "amigos_a": "oi", "amigos_b": [1, 2]})
+        resposta = self.executar_lisp(entrada)
+        self.assertEqual(resposta["status"], "erro")
+        self.assertEqual(resposta["codigo"], "ENTRADA_INCOMPLETA")
+
+
 if __name__ == "__main__":
     unittest.main()
