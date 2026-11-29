@@ -42,14 +42,14 @@ python -m unittest discover -s tests -v
 
 ## Versões das ferramentas
 
-_Preencher quando cada um instalar: Python, SWI-Prolog, SBCL, Quicklisp, biblioteca de JSON do Lisp._
+Versões registradas conforme o ambiente utilizado para desenvolver e testar cada módulo.
 
 | Ferramenta | Versão |
 |---|---|
-| Python | |
-| SWI-Prolog | |
-| SBCL | |
-| Lib JSON (Lisp) | |
+| Python | 3.14.2 |
+| SWI-Prolog | Não instalado neste ambiente |
+| SBCL | 2.2.9.debian |
+| Lib JSON (Lisp) | Yason 0.8.3 |
 
 ## Divisão da equipe
 
