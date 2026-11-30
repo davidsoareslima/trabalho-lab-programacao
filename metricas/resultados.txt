@@ -1,0 +1,42 @@
+=== 1. LINHAS DE CODIGO E FUNCOES/PREDICADOS ===
+Modulo                    |  Total | Codigo | Funcoes/Regras
+--------------------------------------------------------------
+Python (nucleo OO)        |    134 |     92 |             12
+Python (orquestrador)     |    154 |    119 |             11
+Python (integracao)       |    168 |    136 |             14
+Prolog (nucleo)           |     33 |     18 |              7
+Prolog (camada JSON)      |     76 |     38 |              6
+Common Lisp (modulo)      |    210 |    145 |             10
+
+=== 2. QUANTIDADE DE TESTES ===
+  test_grafo_parte_a.py: 13 testes
+  test_integracao.py: 23 testes
+  test_lisp.py: 12 testes
+  prolog/testes.pl: 11 testes
+  TOTAL: 59 testes
+
+=== 3. TEMPO MEDIO DE EXECUCAO (5 CASOS POR COMANDO, 3 REPETICOES CADA) ===
+
+grau (Python):
+  grau 1 9         ->    40.6 ms
+  grau 1 48        ->    36.2 ms
+  grau 2 15        ->    36.0 ms
+  grau 5 30        ->    36.0 ms
+  grau 10 60       ->    36.2 ms
+  Media dos 5 casos ->    37.0 ms
+
+comuns (Python + Lisp):
+  comuns 1 2       ->   301.9 ms
+  comuns 1 48      ->   281.9 ms
+  comuns 3 10      ->   293.7 ms
+  comuns 5 20      ->   284.2 ms
+  comuns 12 35     ->   283.9 ms
+  Media dos 5 casos ->   289.1 ms
+
+sugerir (Python + Prolog + Lisp):
+  sugerir 1        ->   347.6 ms
+  sugerir 2        ->   307.8 ms
+  sugerir 5        ->   307.9 ms
+  sugerir 10       ->   306.0 ms
+  sugerir 20       ->   304.3 ms
+  Media dos 5 casos ->   314.7 ms
